@@ -11,11 +11,7 @@ namespace {
 std::string timestamp() {
     const auto now = std::time(nullptr);
     std::tm utc{};
-#ifdef _WIN32
     gmtime_s(&utc, &now);
-#else
-    gmtime_r(&now, &utc);
-#endif
     std::ostringstream out;
     out << std::put_time(&utc, "%Y-%m-%dT%H:%M:%SZ");
     return out.str();
