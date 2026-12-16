@@ -11,7 +11,8 @@
 GameFacade::GameFacade()
     : field_(unl::size_2d{10, 10}, 20),
       terrain_(unl::size_2d{10, 10}),
-      mediator_(field_, terrain_) {
+      mediator_(field_, terrain_, logger_) {
+    terrain_.set_logger(logger_);
     terrain_.set_terrain({8, 8}, std::make_unique<Forest>());
     terrain_.set_terrain({7, 7}, std::make_unique<Swamp>());
     terrain_.set_neutral_object({5, 5}, std::make_unique<Altar>(nullptr));
@@ -67,7 +68,42 @@ std::string GameFacade::help() const { return mediator_.help(); }
 std::string GameFacade::runCommand(std::unique_ptr<Command> command) { return command->execute(); }
 std::string GameFacade::processInput(const std::string& input) {
     if (!handlers_) return "Command handlers are unavailable.";
-    return handlers_->handle(input, *this);
+    logger_.log({"INFO", "USER", input});
+    if (input == "exit") return {};
+    auto result = handlers_->handle(input, *this);
+    if (result.starts_with("[ERROR]") || result.starts_with("Unknown") ||
+        result.starts_with("Usage:") || result.starts_with("Invalid")) {
+        logger_.log({"WARNING", "USER", result});
+    }
+    return result;
+}
+
+std::string GameFacade::setLogger(const std::string& type, const std::string& filename) {
+    try {
+        logger_.setLoggerFromString(type, filename);
+        return "[OK] Logger set to " + type + ".";
+    } catch (const std::exception& error) {
+        return std::string("[ERROR] ") + error.what();
+    }
+}
+
+std::string GameFacade::setFormat(const std::string& type) {
+    try {
+        logger_.setFormatterFromString(type);
+        return "[OK] Log format set to " + type + ".";
+    } catch (const std::exception& error) {
+        return std::string("[ERROR] ") + error.what();
+    }
+}
+
+std::string GameFacade::changeTerrain(const std::string& type, int x, int y) {
+    if (x < 0 || y < 0) return "[ERROR] Coordinates cannot be negative.";
+    try {
+        terrain_.set_terrain({static_cast<unl::coord_t>(x), static_cast<unl::coord_t>(y)}, makeTerrain(type));
+        return "[OK] Terrain set to " + type + ".";
+    } catch (const std::exception& error) {
+        return std::string("[ERROR] ") + error.what();
+    }
 }
 
 std::string GameFacade::legacyDemo() {

@@ -10,11 +10,12 @@
 #include <base/Base.hpp>
 
 class UnitFactory;
+class LoggingProxy;
 
 // Посредник координирует поле, базу, фабрики и ландшафт.
 class GameMediator {
 public:
-    GameMediator(GameField& field, TerrainMap& terrain);
+    GameMediator(GameField& field, TerrainMap& terrain, LoggingProxy& logger);
 
     bool create_unit(const std::string& family, const std::string& type, unl::position_2d pos, std::string& message);
     bool move_unit(unl::unit_id id, unl::position_2d pos, std::string& message);
@@ -33,6 +34,7 @@ private:
     static bool parse_unit_type(const std::string& name, unl::unit_t& type);
     static bool parse_resource(const std::string& name, unl::resource_t& type);
 
+    LoggingProxy& logger_;
     GameField& field_;
     TerrainMap& terrain_;
     std::shared_ptr<Base> base_;

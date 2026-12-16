@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <iosfwd>
 #include <utility>
 #include <neutral-object/IInteractionStrategy.hpp>
 
@@ -14,6 +15,8 @@ public:
 
     void set_interaction_strategy(std::unique_ptr<IInteractionStrategy> strategy);
 
+    virtual const char* name() const = 0;
+    friend std::ostream& operator<<(std::ostream& out, const NeutralObject& object);
     virtual void interact(Unit& unit) = 0;
 
 protected:

@@ -7,7 +7,7 @@ int main() {
     GameFacade game;
 
     std::cout << "=== MMO RPG ===\n";
-    std::cout << "Lab 3: Interactive mode.\n";
+    std::cout << "Lab 4: Game logging.\n";
     std::cout << "Type help for commands or exit to quit. Separate multiple commands with a semicolon (;).\n\n";
 
     std::string input;
@@ -22,6 +22,7 @@ int main() {
             const auto last = command.find_last_not_of(" \t\r");
             command = command.substr(first, last - first + 1);
             if (command == "exit") {
+                game.processInput(command);
                 std::cout << "Game ended.\n";
                 running = false;
             } else {

@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <memory>
+#include <string>
 
 #include <terrain/Terrain.hpp>
 #include <terrain/Landscape.hpp>
@@ -10,6 +11,9 @@
 #include <unl/unl_2d.hpp>
 
 class NeutralObject;
+class LoggingProxy;
+
+std::unique_ptr<Terrain> makeTerrain(const std::string& type);
 
 class TerrainMap {
 public:
@@ -19,6 +23,7 @@ public:
         for (auto& terrain : terrains_) terrain = std::make_unique<Lanscape>();
     }
 
+    void set_logger(LoggingProxy& logger) { logger_ = &logger; }
     void set_terrain(unl::position_2d pos, std::unique_ptr<Terrain> terrain);
     TerrainProxy get_terrain(unl::position_2d pos) const;
 
@@ -28,6 +33,7 @@ public:
     unl::size_2d size() const { return size_; }
     
 private:
+    LoggingProxy* logger_ = nullptr;
     unl::size_2d size_;
     std::vector<std::unique_ptr<Terrain>> terrains_;
     std::vector<std::unique_ptr<NeutralObject>> neutral_objects_;

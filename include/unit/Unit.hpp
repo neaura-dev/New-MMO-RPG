@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <iosfwd>
 
 #include <unl/units.hpp>
 #include <unl/unl_2d.hpp>
@@ -13,6 +14,7 @@ class Unit : public IObservable {
 public:
     Unit(unl::position_2d pos, unl::health health, unl::armor armor, unl::attack attack);
     virtual ~Unit() = default;
+    friend std::ostream& operator<<(std::ostream& out, const Unit& unit);
 
     [[nodiscard]] virtual std::unique_ptr<Unit> clone() const = 0;
 

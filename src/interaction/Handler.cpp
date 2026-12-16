@@ -3,6 +3,7 @@
 #include <interaction/Command.hpp>
 
 #include <sstream>
+#include <iomanip>
 #include <vector>
 #include <string>
 #include <stdexcept>
@@ -135,6 +136,45 @@ protected:
     }
 };
 
+class SettingsHandler final : public Handler {
+protected:
+    bool execute_if_known(const std::string& input, GameFacade& facade, std::string& result) override {
+        std::istringstream in(input);
+        std::string action, type, extra;
+        in >> action;
+        if (action == "set_logger") {
+            std::string filename;
+            if (!(in >> type) ||
+                (type == "file" && (!(in >> std::quoted(filename)) || filename.empty())) ||
+                (in >> extra)) {
+                result = "Usage: set_logger <console|null> or set_logger file <filename>";
+            } else {
+                result = execute_command(facade, [&facade, type, filename] { return facade.setLogger(type, filename); });
+            }
+            return true;
+        }
+        if (action == "set_format") {
+            if (!(in >> type) || (in >> extra)) {
+                result = "Usage: set_format <text|json|csv>";
+            } else {
+                result = execute_command(facade, [&facade, type] { return facade.setFormat(type); });
+            }
+            return true;
+        }
+        if (action == "terrain") {
+            std::string at, coords;
+            int x, y;
+            if (!(in >> type >> at >> coords) || at != "at" || (in >> extra) || !read_position(coords, x, y)) {
+                result = "Usage: terrain <plain|forest|swamp> at <x>,<y>";
+            } else {
+                result = execute_command(facade, [&facade, type, x, y] { return facade.changeTerrain(type, x, y); });
+            }
+            return true;
+        }
+        return false;
+    }
+};
+
 class StatsHandler final : public Handler {
 protected:
     bool execute_if_known(const std::string& input, GameFacade& facade, std::string& result) override {
@@ -181,7 +221,9 @@ std::unique_ptr<Handler> create_handler_chain() {
     auto base = std::make_unique<BaseHandler>();
     auto stats = std::make_unique<StatsHandler>();
     auto help = std::make_unique<HelpHandler>();
-    stats->set_next(std::move(help));
+    auto settings = std::make_unique<SettingsHandler>();
+    settings->set_next(std::move(help));
+    stats->set_next(std::move(settings));
     base->set_next(std::move(stats));
     units->set_next(std::move(base));
     return units;

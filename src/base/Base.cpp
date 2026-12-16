@@ -1,4 +1,5 @@
-#include <iostream>
+#include <sstream>
+#include <logging/Logging.hpp>
 #include <algorithm>
 #include <stdexcept>
 
@@ -36,6 +37,8 @@ void Base::create_unit(UnitFactory& factory, unl::position_2d pos, unl::unit_t t
         throw std::logic_error("Base::create_unit: GameField is not attached");
     }
     field_->add_unit(factory, type, pos);
+    UnitEvent created(unl::event_t::created, field_->unit(pos).id());
+    on_unit_event(created);
 }
 
 unl::unit_c Base::units_count() const {
@@ -80,6 +83,7 @@ bool Base::build(const std::string& type, unl::position_2d pos) {
     resource_stock_[unl::resource_t::wood] -= 30;
     resource_stock_[unl::resource_t::stone] -= 20;
     buildings_.push_back(Building{next_building_id_++, type, pos, {}});
+    log_update("built " + type + " #" + std::to_string(buildings_.back().id));
     return true;
 }
 
@@ -89,6 +93,7 @@ bool Base::research(const std::string& name) {
     if (resource_count(unl::resource_t::iron) < 40) return false;
     resource_stock_[unl::resource_t::iron] -= 40;
     researches_.push_back(name);
+    log_update("completed research " + name);
     return true;
 }
 
@@ -100,19 +105,39 @@ bool Base::distribute(unl::resource_t type, const std::string& building, int amo
     if (it == buildings_.end()) return false;
     resource_stock_[type] -= amount;
     it->stored_resources[type] += amount;
+    log_update("transferred " + std::to_string(amount) + " resources to " + building);
     return true;
 }
 
+std::ostream& operator<<(std::ostream& out, const Base& base) {
+    return out << "Base(HP " << base.health().value << '/' << base.health().max_value
+        << ", units " << base.units_count() << '/' << base.max_units() << ')';
+}
+
+void Base::log_update(const std::string& message) const {
+    if (!logger_) return;
+    std::ostringstream text;
+    text << *this << ' ' << message;
+    logger_->log({"INFO", "BASE", text.str()});
+}
+
 void Base::on_unit_event(UnitEvent& event) {
+    if (!logger_ || !field_) return;
     switch (event.type) {
-    case unl::event_t::created:
-        std::cout << "[Base] Unit[" << event.id << "] was created\n";
+    case unl::event_t::created: {
+        std::ostringstream text;
+        text << "created " << field_->unit(event.id);
+        log_update(text.str());
         break;
-    case unl::event_t::damaged:
-        std::cout << "[Base] Unit[" << event.id << "] took " << event.damage << " damage\n";
+    }
+    case unl::event_t::damaged: {
+        std::ostringstream text;
+        text << field_->unit(event.id) << " took " << event.damage << " damage";
+        logger_->log({"INFO", "COMBAT", text.str()});
         break;
+    }
     case unl::event_t::destroyed:
-        std::cout << "[Base] Unit[" << event.id << "] was destroyed\n";
+        logger_->log({"ALERT", "COMBAT", "Unit #" + std::to_string(event.id) + " was destroyed"});
         break;
     default: break;
     }

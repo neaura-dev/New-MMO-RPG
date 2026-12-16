@@ -1,5 +1,6 @@
 #pragma once
 #include <memory>
+#include <logging/Logging.hpp>
 #include <string>
 #include <interaction/GameMediator.hpp>
 #include <interaction/Handler.hpp>
@@ -22,8 +23,12 @@ public:
     std::string help() const;
     std::string legacyDemo();
     std::string runCommand(std::unique_ptr<Command> command);
+    std::string setLogger(const std::string& type, const std::string& filename);
+    std::string setFormat(const std::string& type);
+    std::string changeTerrain(const std::string& type, int x, int y);
     std::string processInput(const std::string& input);
 private:
+    LoggingProxy logger_;
     GameField field_;
     TerrainMap terrain_;
     GameMediator mediator_;

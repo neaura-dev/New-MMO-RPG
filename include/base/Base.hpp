@@ -2,6 +2,7 @@
 
 #include <vector>
 #include <memory>
+#include <iosfwd>
 #include <map>
 #include <string>
 
@@ -12,6 +13,7 @@
 #include <unl/resources.hpp>
 
 class Resource;
+class LoggingProxy;
 class Unit;
 class UnitEvent;
 class UnitFactory;
@@ -29,6 +31,7 @@ public:
     Base(unl::health health, unl::unit_c max_units);
     ~Base() override;
 
+    void set_logger(LoggingProxy& logger) { logger_ = &logger; }
     void attach_field(GameField& field);
     void add_resource(std::unique_ptr<Resource> resource);
     void create_unit(UnitFactory& factory, unl::position_2d pos, unl::unit_t type);
@@ -52,6 +55,9 @@ public:
     unl::value_t defense_level() const { return defense_level_; }
 
 private:
+    friend std::ostream& operator<<(std::ostream& out, const Base& base);
+    void log_update(const std::string& message) const;
+    LoggingProxy* logger_ = nullptr;
     unl::health health_;
     unl::unit_c max_units_;
     unl::value_t defense_level_;

@@ -3,12 +3,21 @@
 #include <unl/stats.hpp>
 #include <event/UnitEvent.hpp>
 #include <algorithm>
+#include <ostream>
 
 unl::unit_c Unit::unit_counter_ = 0;
 
 Unit::Unit(unl::position_2d pos, unl::health health, unl::armor armor, unl::attack attack)
     : id_(unit_counter_), pos_(pos), health_(health), armor_(armor), attack_(attack) {
     ++unit_counter_;
+}
+
+std::ostream& operator<<(std::ostream& out, const Unit& unit) {
+    const char* type = "mage";
+    if (unit.type() == unl::unit_t::melee) type = "melee";
+    if (unit.type() == unl::unit_t::range) type = "range";
+    return out << type << " #" << unit.id() << " (HP " << unit.health().value
+        << '/' << unit.health().max_value << ')';
 }
 
 void Unit::set_pos(unl::position_2d pos) {

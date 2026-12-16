@@ -1,4 +1,5 @@
 #include <interaction/GameMediator.hpp>
+#include <logging/Logging.hpp>
 #include <array>
 #include <sstream>
 #include <stdexcept>
@@ -9,9 +10,10 @@
 #include <unit/DesertFactory.hpp>
 #include <neutral-object/NeutralObject.hpp>
 
-GameMediator::GameMediator(GameField& field, TerrainMap& terrain)
-    : field_(field), terrain_(terrain), base_(std::make_shared<Base>(unl::health(1000), 20)) {
+GameMediator::GameMediator(GameField& field, TerrainMap& terrain, LoggingProxy& logger)
+    : logger_(logger), field_(field), terrain_(terrain), base_(std::make_shared<Base>(unl::health(1000), 20)) {
     base_->attach_field(field_);
+    base_->set_logger(logger_);
 }
 
 UnitFactory& GameMediator::factory_for(const std::string& family) const {
@@ -67,6 +69,9 @@ bool GameMediator::move_unit(unl::unit_id id, unl::position_2d pos, std::string&
             message = "The unit cannot enter this terrain."; return false;
         }
         unit.set_pos(pos);
+        std::ostringstream movement;
+        movement << unit << " moved to (" << pos.x << ',' << pos.y << ')';
+        logger_.log({"INFO", "UNIT", movement.str()});
         message = "Unit moved.";
         return true;
     } catch (const std::exception& error) { message = error.what(); return false; }
@@ -77,6 +82,9 @@ bool GameMediator::attack(unl::unit_id attacker_id, unl::unit_id target_id, std:
     try {
         Unit& attacker = field_.unit(attacker_id);
         Unit& target = field_.unit(target_id);
+        std::ostringstream action;
+        action << attacker << " attacked unit #" << target.id();
+        logger_.log({"INFO", "UNIT", action.str()});
         target.trigger(attacker.attack().value); // Броня учитывается один раз в Unit::trigger.
         const auto remaining = target.health().value;
         if (remaining == 0) {
@@ -98,6 +106,10 @@ bool GameMediator::collect_resource(unl::unit_id id, std::string& message) {
         object->interact(unit);
         base_->add_resources(unl::resource_t::wood, 10);
         collected_positions_.insert(key);
+        std::ostringstream action;
+        action << unit << " activated " << *object << " and collected 10 wood";
+        logger_.log({"INFO", "ENV", action.str()});
+        logger_.log({"INFO", "UNIT", "Unit #" + std::to_string(unit.id()) + " collected 10 wood"});
         message = "Collected 10 wood.";
         return true;
     } catch (const std::exception& error) { message = error.what(); return false; }
@@ -112,6 +124,9 @@ bool GameMediator::heal(unl::unit_id healer_id, unl::unit_id target_id, std::str
             message = "The target is already at full health."; return false;
         }
         target.heal();
+        std::ostringstream action;
+        action << healer << " healed unit #" << target.id();
+        logger_.log({"INFO", "UNIT", action.str()});
         message = "Restored health for unit " + std::to_string(target_id) + ".";
         return true;
     } catch (const std::exception& error) { message = error.what(); return false; }
@@ -262,6 +277,9 @@ std::string GameMediator::help() const {
         " distribute <wood|stone|iron> to <building-type> <amount>\n"
         " produce unit <melee|range|mage> family <kingdom|jungle|desert> at <x>,<y>\n"
         " stats [units|teams|buildings|resources|research]\n demo legacy\n help, exit\n"
+        " set_logger <console|null> or set_logger file <filename>\n"
+        " set_format <text|json|csv>\n"
+        " terrain <plain|forest|swamp> at <x>,<y>\n"
         "Separate multiple commands with a semicolon (;). Example: stats teams; stats units\n"
         "Starting resources: 200 wood, 150 stone, 100 iron.\n";
 }
