@@ -91,6 +91,7 @@ public:
     [[nodiscard]] unl::size_2d gf_size() const noexcept { return size_; }
 
 private:
+    friend class GameFacade;
     unl::size_2d size_;
     unl::unit_c max_units_;
     units_t units_;

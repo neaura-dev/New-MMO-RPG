@@ -38,6 +38,7 @@ public:
     void set_pos(unl::position_2d pos);
 
 protected:
+    friend class GameFacade;
     static unl::unit_c unit_counter_;
     unl::unit_id id_;
     unl::position_2d pos_;

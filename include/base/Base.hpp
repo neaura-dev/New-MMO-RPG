@@ -55,6 +55,7 @@ public:
     unl::value_t defense_level() const { return defense_level_; }
 
 private:
+    friend class GameFacade;
     friend std::ostream& operator<<(std::ostream& out, const Base& base);
     void log_update(const std::string& message) const;
     LoggingProxy* logger_ = nullptr;

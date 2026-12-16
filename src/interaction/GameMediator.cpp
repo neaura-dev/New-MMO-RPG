@@ -110,6 +110,7 @@ bool GameMediator::collect_resource(unl::unit_id id, std::string& message) {
         action << unit << " activated " << *object << " and collected 10 wood";
         logger_.log({"INFO", "ENV", action.str()});
         logger_.log({"INFO", "UNIT", "Unit #" + std::to_string(unit.id()) + " collected 10 wood"});
+        if (!unit.is_alive()) field_.remove_unit(id);
         message = "Collected 10 wood.";
         return true;
     } catch (const std::exception& error) { message = error.what(); return false; }
@@ -276,10 +277,12 @@ std::string GameMediator::help() const {
         " research <attack_upgrade|armor_upgrade>\n"
         " distribute <wood|stone|iron> to <building-type> <amount>\n"
         " produce unit <melee|range|mage> family <kingdom|jungle|desert> at <x>,<y>\n"
-        " stats [units|teams|buildings|resources|research]\n demo legacy\n help, exit\n"
+        " stats [units|teams|buildings|resources|research|progress]\n demo legacy\n help, exit\n"
         " set_logger <console|null> or set_logger file <filename>\n"
         " set_format <text|json|csv>\n"
         " terrain <plain|forest|swamp> at <x>,<y>\n"
+        " save <filename>\n load <filename>\n"
+        " queue research <upgrade>\n queue produce unit <type> family <family> at <x>,<y>\n next_turn\n"
         "Separate multiple commands with a semicolon (;). Example: stats teams; stats units\n"
         "Starting resources: 200 wood, 150 stone, 100 iron.\n";
 }

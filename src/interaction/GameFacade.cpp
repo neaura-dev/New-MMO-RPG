@@ -51,6 +51,7 @@ std::string GameFacade::buildBuilding(const std::string& type, int x, int y) {
 }
 std::string GameFacade::research(const std::string& name) {
     std::string message; bool ok = mediator_.research(name, message);
+    if (ok && progress_.currentResearch == name) progress_.currentResearch.clear();
     return std::string(ok ? "[OK] " : "[ERROR] ") + message;
 }
 std::string GameFacade::distributeResources(const std::string& resource, const std::string& building, int amount) {
@@ -63,7 +64,11 @@ std::string GameFacade::produceUnit(const std::string& family, const std::string
     if (x < 0 || y < 0) message = "Coordinates cannot be negative.";
     return std::string(ok ? "[OK] " : "[ERROR] ") + message;
 }
-std::string GameFacade::getStats(const std::string& category) const { return mediator_.stats(category); }
+std::string GameFacade::getStats(const std::string& category) const {
+    if (category == "progress") return progressStats();
+    if (category == "all") return mediator_.stats(category) + progressStats();
+    return mediator_.stats(category);
+}
 std::string GameFacade::help() const { return mediator_.help(); }
 std::string GameFacade::runCommand(std::unique_ptr<Command> command) { return command->execute(); }
 std::string GameFacade::processInput(const std::string& input) {

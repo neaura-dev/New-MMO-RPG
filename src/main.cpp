@@ -7,7 +7,7 @@ int main() {
     GameFacade game;
 
     std::cout << "=== MMO RPG ===\n";
-    std::cout << "Lab 4: Game logging.\n";
+    std::cout << "Lab 5: Save and load.\n";
     std::cout << "Type help for commands or exit to quit. Separate multiple commands with a semicolon (;).\n\n";
 
     std::string input;

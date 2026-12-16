@@ -30,6 +30,7 @@ public:
     std::string help() const;
 
 private:
+    friend class GameFacade;
     UnitFactory& factory_for(const std::string& family) const;
     static bool parse_unit_type(const std::string& name, unl::unit_t& type);
     static bool parse_resource(const std::string& name, unl::resource_t& type);

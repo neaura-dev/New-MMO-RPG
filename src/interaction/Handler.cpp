@@ -95,6 +95,17 @@ protected:
         std::istringstream in(input);
         std::string action;
         in >> action;
+        const bool queued = action == "queue";
+        if (queued && (!(in >> action) || (action != "research" && action != "produce"))) {
+            result = "Usage: queue research <upgrade> or queue produce unit <type> family <family> at <x>,<y>";
+            return true;
+        }
+        if (action == "next_turn") {
+            std::string extra;
+            if (in >> extra) result = "Usage: next_turn";
+            else result = execute_command(facade, [&facade] { return facade.nextTurn(); });
+            return true;
+        }
         if (action != "build" && action != "research" && action != "distribute" && action != "produce")
             return false;
 
@@ -110,7 +121,10 @@ protected:
         if (action == "research") {
             std::string name, extra;
             if (!(in >> name) || (in >> extra)) { result = "Usage: research <upgrade>"; return true; }
-            result = execute_command(facade, [&facade, name] { return facade.research(name); }); return true;
+            result = execute_command(facade, [&facade, name, queued] {
+                return queued ? facade.queueResearch(name) : facade.research(name);
+            });
+            return true;
         }
         if (action == "distribute") {
             std::string resource, to, building, amount_text, extra;
@@ -130,7 +144,10 @@ protected:
             }
             int x, y;
             if (!read_position(coords, x, y)) { result = "Invalid coordinates."; return true; }
-            result = execute_command(facade, [&facade, family, type, x, y] { return facade.produceUnit(family, type, x, y); }); return true;
+            result = execute_command(facade, [&facade, family, type, x, y, queued] {
+                return queued ? facade.queueProduction(family, type, x, y) : facade.produceUnit(family, type, x, y);
+            });
+            return true;
         }
         return true;
     }
@@ -184,12 +201,51 @@ protected:
         if (action != "stats") return false;
         if (in >> category) {
             if (in >> extra || (category != "units" && category != "teams" && category != "buildings" &&
-                category != "resources" && category != "research")) {
-                result = "Usage: stats [units|teams|buildings|resources|research]"; return true;
+                category != "resources" && category != "research" && category != "progress")) {
+                result = "Usage: stats [units|teams|buildings|resources|research|progress]"; return true;
             }
         } else category = "all";
         result = execute_command(facade, [&facade, category] { return facade.getStats(category); }); return true;
     }
+};
+
+class SaveCommand final : public Command {
+public:
+    SaveCommand(GameFacade& facade, std::string filename) : facade_(facade), filename_(std::move(filename)) {}
+    std::string execute() override { return facade_.saveGame(filename_); }
+private:
+    GameFacade& facade_;
+    std::string filename_;
+};
+
+class LoadCommand final : public Command {
+public:
+    LoadCommand(GameFacade& facade, std::string filename) : facade_(facade), filename_(std::move(filename)) {}
+    std::string execute() override { return facade_.loadGame(filename_); }
+private:
+    GameFacade& facade_;
+    std::string filename_;
+};
+
+template <typename FileCommand>
+class FileHandler final : public Handler {
+public:
+    explicit FileHandler(std::string action) : action_(std::move(action)) {}
+protected:
+    bool execute_if_known(const std::string& input, GameFacade& facade, std::string& result) override {
+        std::istringstream in(input);
+        std::string action, filename, extra;
+        in >> action;
+        if (action != action_) return false;
+        if (!(in >> std::quoted(filename, '"', '\0')) || filename.empty() || (in >> extra)) {
+            result = "Usage: " + action_ + " <filename>";
+        } else {
+            result = facade.runCommand(std::make_unique<FileCommand>(facade, filename));
+        }
+        return true;
+    }
+private:
+    std::string action_;
 };
 
 class HelpHandler final : public Handler {
@@ -222,7 +278,11 @@ std::unique_ptr<Handler> create_handler_chain() {
     auto stats = std::make_unique<StatsHandler>();
     auto help = std::make_unique<HelpHandler>();
     auto settings = std::make_unique<SettingsHandler>();
-    settings->set_next(std::move(help));
+    auto save = std::make_unique<FileHandler<SaveCommand>>("save");
+    auto load = std::make_unique<FileHandler<LoadCommand>>("load");
+    load->set_next(std::move(help));
+    save->set_next(std::move(load));
+    settings->set_next(std::move(save));
     stats->set_next(std::move(settings));
     base->set_next(std::move(stats));
     units->set_next(std::move(base));

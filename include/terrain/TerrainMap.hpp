@@ -33,6 +33,7 @@ public:
     unl::size_2d size() const { return size_; }
     
 private:
+    friend class GameFacade;
     LoggingProxy* logger_ = nullptr;
     unl::size_2d size_;
     std::vector<std::unique_ptr<Terrain>> terrains_;
